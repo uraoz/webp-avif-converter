@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f6cbd">
+<title>Third-party licenses / ライセンス</title>
+<style>
+  :root { color-scheme: light dark; --accent:#0f6cbd; --muted:#888; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; margin: 0 auto; padding: 24px; max-width: 760px; line-height: 1.6; }
+  h1 { font-size: 1.4rem; } h2 { font-size: 1.1rem; margin-top: 28px; }
+  a { color: var(--accent); } .ja { color: var(--muted); }
+  code { font-size: .9em; }
+</style>
+</head>
+<body>
+<p><a href="index.html">← Back / 戻る</a></p>
+<h1>Third-party licenses / サードパーティライセンス</h1>
+
+<h2>HEIC decoder / HEIC デコーダー</h2>
+<p>HEIC/HEIF decoding uses the following open-source components:</p>
+<ul>
+  <li>libheif-js 1.23.5 — <a href="https://github.com/catdad-experiments/libheif-js">https://github.com/catdad-experiments/libheif-js</a></li>
+  <li>libheif 1.23.5 — <a href="https://github.com/strukturag/libheif">https://github.com/strukturag/libheif</a></li>
+  <li>libde265 — <a href="https://github.com/strukturag/libde265">https://github.com/strukturag/libde265</a></li>
+</ul>
+<p class="ja">HEIC/HEIF のデコードには上記のオープンソースコンポーネントを使用しています。</p>
+
+<h2>License / ライセンス</h2>
+<p>Licensed under the GNU Lesser General Public License v3 (LGPL-3.0). Full texts:</p>
+<ul>
+  <li><a href="vendor/libheif/LICENSE">vendor/libheif/LICENSE</a> (LGPL-3.0)</li>
+  <li><a href="vendor/libheif/GPL-3.0.txt">vendor/libheif/GPL-3.0.txt</a> (GNU GPL v3, referenced by the LGPL)</li>
+</ul>
+<p class="ja">GNU Lesser General Public License v3（LGPL-3.0）に基づくライセンスです。上記にライセンス全文があります（LGPL が参照する GPL v3 を含む）。</p>
+
+<h2>Unmodified and replaceable / 無改変・差し替え可能</h2>
+<p>The decoder is shipped unmodified as a separate file (<code>vendor/libheif/libheif.wasm</code>, with its loader <code>libheif.js</code>) and can be replaced with another build of the library.</p>
+<p class="ja">デコーダーは改変せず別ファイル（<code>vendor/libheif/libheif.wasm</code> とローダー <code>libheif.js</code>）として同梱しており、同ライブラリの別ビルドに差し替えることができます。</p>
+</body>
+</html>

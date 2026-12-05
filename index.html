@@ -41,7 +41,10 @@
   .status { font-size: .82rem; min-width: 86px; text-align: right; }
   .status.error { color: #c50f1f; }
   .status.done { color: #2e7d32; }
+  #heicStatus { margin: 8px 0; font-size: .9rem; color: var(--muted); }
+  #heicStatus.error { color: #c50f1f; }
   .note { font-size: .8rem; color: var(--muted); margin-top: 24px; }
+  .note a { color: var(--accent); }
 </style>
 </head>
 <body>
@@ -51,7 +54,7 @@
 
   <div id="drop" tabindex="0" role="button" aria-label="Drop images here or click to choose files">
     <p><strong>Drop images here</strong></p>
-    <p>or click to choose files (.webp, .avif, .png, .jpg)</p>
+    <p>or click to choose files (.webp, .avif, .heic, .png, .jpg)</p>
     <p>ここに画像をドロップ / クリックで選択</p>
   </div>
   <input type="file" id="picker" accept=".webp,.avif,.png,.jpg,.jpeg,.heic,.heif,image/webp,image/avif,image/png,image/jpeg" multiple hidden>
@@ -72,17 +75,23 @@
     <button id="clearBtn" class="secondary" disabled>Clear</button>
   </div>
 
+  <div id="heicStatus" role="status" aria-live="polite" hidden></div>
   <div id="reviewSlot"></div>
 
   <ul id="list"></ul>
 
   <p class="note">
     Free · No ads · Files never leave your PC<br>
-    HEIC/HEIF files are detected but cannot be converted in this version
-    (browsers have no native HEIC decoder); they are marked with an error.
+    HEIC/HEIF is supported (iPhone photos). The first HEIC conversion loads a ~0.5 MB decoder once;
+    large photos can take a few seconds each.
+  </p>
+  <p class="note credits" id="credits">
+    <span lang="en">HEIC decoding uses libheif-js (libheif and libde265), licensed under the GNU Lesser General Public License v3. License texts and source links: <a href="licenses.html">Licenses</a></span><br>
+    <span lang="ja">HEICのデコードには libheif-js（libheif / libde265）を使用しています。GNU Lesser General Public License v3 に基づくライセンスです。ライセンス全文とソースへのリンク: <a href="licenses.html">ライセンス</a></span>
   </p>
 
 <script src="core.js"></script>
+<script src="heic.js"></script>
 <script src="app.js"></script>
 <script>
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {

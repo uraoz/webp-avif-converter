@@ -1,15 +1,16 @@
 'use strict';
 /*
- * WebP / AVIF -> JPG/PNG batch converter.
+ * WebP / AVIF / HEIC -> JPG/PNG batch converter.
  * Pipeline per file: createImageBitmap(file) -> canvas -> canvas.toBlob().
  * WebP and AVIF decode natively in Chromium/Edge/Firefox.
- * HEIC/HEIF does NOT decode natively in any browser -> explicit error state.
+ * HEIC/HEIF does NOT decode natively in any browser -> decoded by libheif (WASM, heic.js),
+ * lazy-loaded only when a HEIC file is added; the result is drawn on a canvas and encoded the same way.
  * Logic lives in core.js. 'free' = no limit, no purchase UI (v1.0).
  * The 'iap' branch is kept for phase 2 (dummy unlock, no payment processed).
  */
 
 const MONETIZATION_MODE = 'free'; // 'free' | 'iap'
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const MS_STORE_PRODUCT_ID = '9N3V4FVZMXHK';   // reserved in Partner Center 2026-11-23; empty = no review prompt
 const FREE_LIMIT = 5;             // iap mode only
 
@@ -31,11 +32,13 @@ const clearBtn = document.getElementById('clearBtn');
 const reviewSlot = document.getElementById('reviewSlot');
 let quotaEl = null, paywall = null, unlockBtn = null; // created only in 'iap' mode
 const listEl = document.getElementById('list');
+const heicStatus = document.getElementById('heicStatus');
 
 /** @type {Array<{id:number,file:File,thumbUrl:string,status:string,error?:string,outBlob?:Blob,outUrl?:string,outName?:string}>} */
 const items = [];
 let nextId = 1;
 let converting = false;
+let heicLoaded = false;
 
 // ---------- monetization (iap mode only) ----------
 
@@ -104,7 +107,22 @@ function isHeic(file) {
   return /\.(heic|heif)$/i.test(file.name) || /heic|heif/i.test(file.type);
 }
 
+function setHeicStatus(text, isError) {
+  heicStatus.textContent = text;
+  heicStatus.hidden = !text;
+  heicStatus.className = isError ? 'error' : '';
+}
+
+// Lazy-load the HEIC decoder (first time only) and show progress.
+function prepareHeic() {
+  setHeicStatus('Loading HEIC decoder (first time only)… 0%');
+  return WicHeic.load((frac, bytes) => {
+    setHeicStatus('Loading HEIC decoder (first time only)… ' + (frac == null ? (bytes / 1048576).toFixed(1) + ' MB' : Math.round(frac * 100) + '%'));
+  }).then(() => setHeicStatus(''), err => { setHeicStatus(err.message, true); throw err; });
+}
+
 function addFiles(fileList) {
+  let needHeic = false;
   for (const file of fileList) {
     const item = {
       id: nextId++,
@@ -113,8 +131,8 @@ function addFiles(fileList) {
       status: 'pending',
     };
     if (isHeic(file)) {
-      item.status = 'error';
-      item.error = 'HEIC/HEIF is not supported in this version.';
+      item.heic = true;
+      needHeic = true;
     } else if (!/^(image\/(webp|avif|png|jpeg)|)$/.test(file.type) && !/\.(webp|avif|png|jpe?g)$/i.test(file.name)) {
       item.status = 'error';
       item.error = 'Unsupported file type: ' + (file.type || 'unknown');
@@ -124,6 +142,7 @@ function addFiles(fileList) {
   }
   refreshButtons();
   refreshQuota();
+  if (needHeic) prepareHeic().catch(() => { /* shown in heicStatus; retried at convert time */ });
 }
 
 drop.addEventListener('click', () => picker.click());
@@ -226,23 +245,31 @@ function canvasToBlob(canvas, type, quality) {
 }
 
 async function convertOne(item, outType, quality) {
-  const bitmap = await createImageBitmap(item.file);
+  let bitmap = null, heicCanvas = null;
+  if (item.heic) {
+    if (!heicLoaded) { await prepareHeic(); heicLoaded = true; }
+    heicCanvas = await WicHeic.decodeToCanvas(item.file);
+  } else {
+    bitmap = await createImageBitmap(item.file);
+  }
+  const src = heicCanvas || bitmap;
   try {
     const canvas = document.createElement('canvas');
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
+    canvas.width = src.width;
+    canvas.height = src.height;
     const ctx = canvas.getContext('2d');
     if (outType === 'image/jpeg') {
       // JPEG has no alpha: composite onto white instead of black.
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
-    ctx.drawImage(bitmap, 0, 0);
+    ctx.drawImage(src, 0, 0);
     const blob = await canvasToBlob(canvas, outType, quality);
     canvas.width = 0; canvas.height = 0; // release backing store promptly
     return blob;
   } finally {
-    bitmap.close();
+    if (bitmap) bitmap.close();
+    if (heicCanvas) { heicCanvas.width = 0; heicCanvas.height = 0; }
   }
 }
 
